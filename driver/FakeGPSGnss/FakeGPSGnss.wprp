@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" standalone='yes'?>
+
+<!--
+  WPR profile for the FakeGPS driver.  Start/stop with:
+     wpr -start FakeGPSGnss.wprp!FakeGPS.Verbose.File
+     wpr -stop  FakeGPS.etl
+  The provider GUID is the control GUID in Trace.h.  Coordinates are never
+  traced, only validity results and sequence numbers.
+-->
+<WindowsPerformanceRecorder Version="1.0" Author="FakeGPS" Team="FakeGPS" Comments="ETW profiles" Company="FakeGPS" Copyright="Derived from a Microsoft sample profile">
+  <Profiles>
+    <EventCollector Id="EventCollector_FakeGPS" Name="FakeGPS Event Collector" Private="false" ProcessPrivate="false" Secure="false" Realtime="false">
+      <BufferSize Value="128"/>
+      <Buffers Value="40"/>
+      <MaximumFileSize Value="5" FileMode="Circular"/>
+      <FileMax Value="3"/>
+    </EventCollector>
+
+    <EventProvider Id="FakeGpsTraceGuid" Name="F34E03E2-54A4-4689-A6C6-2460453B8E6B" Level="5">
+      <Keywords>
+        <Keyword Value="0xFFFFFFFF"/>
+      </Keywords>
+    </EventProvider>
+
+    <Profile Id="FakeGPS.Verbose.File" LoggingMode="File" Name="FakeGPS" DetailLevel="Verbose" Description="FakeGPS GNSS driver trace">
+      <Collectors>
+        <EventCollectorId Value="EventCollector_FakeGPS">
+          <EventProviders>
+            <EventProviderId Value="FakeGpsTraceGuid"/>
+          </EventProviders>
+        </EventCollectorId>
+      </Collectors>
+    </Profile>
+  </Profiles>
+</WindowsPerformanceRecorder>

@@ -17,6 +17,24 @@
 # Mono auto generated files
 mono_crash.*
 
+# build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+tests/build/
+
+# signing material and packages - NEVER commit private keys
+*.pfx
+*.p12
+*.key
+*.cer
+*.cat
+driver/package/*/*.dll
+driver/package/*/*.inf
+!driver/package/*/.gitkeep
+
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/

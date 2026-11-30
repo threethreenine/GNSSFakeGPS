@@ -1,0 +1,85 @@
+;
+; FakeGPSGnss.inf
+;
+; FakeGPS 2.0 - virtual GNSS device (UMDF 2).
+; Local test installation only: the package is signed with a private test
+; certificate (see scripts\).  This file is ASCII on purpose.
+;
+; The $ARCH$ and $UMDFVERSION$ tokens are replaced by stampinf during the
+; build; install the stamped copy from the package folder, never this file.
+;
+
+[Version]
+Signature="$Windows NT$"
+Class=System
+ClassGuid={4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider=%ManufacturerName%
+CatalogFile=FakeGPSGnss.cat
+DriverVer=11/24/2026,2.0.0.0
+PnpLockdown=1
+
+[Manufacturer]
+%ManufacturerName%=Standard,NT$ARCH$.10.0...22000
+
+[Standard.NT$ARCH$.10.0...22000]
+%DeviceName%=FakeGPSGnss_Device, Root\FakeGPSGnss
+
+[SourceDisksFiles]
+FakeGPSGnss.dll=1
+
+[SourceDisksNames]
+1=%DiskName%
+
+; =================== UMDF Device ==================================
+
+[FakeGPSGnss_Device.NT]
+Include=WUDFRD.inf
+Needs=WUDFRD.NT
+CopyFiles=UMDriverCopy
+
+[FakeGPSGnss_Device.NT.HW]
+Include=WUDFRD.inf
+Needs=WUDFRD.NT.HW
+AddReg=FakeGPS_DeviceSecurity
+
+[FakeGPSGnss_Device.NT.Services]
+Include=WUDFRD.inf
+Needs=WUDFRD.NT.Services
+
+[FakeGPSGnss_Device.NT.Wdf]
+UmdfService=FakeGPSGnss,FakeGPSGnss_Install
+UmdfServiceOrder=FakeGPSGnss
+
+[FakeGPSGnss_Install]
+UmdfLibraryVersion=$UMDFVERSION$
+ServiceBinary=%13%\FakeGPSGnss.dll
+
+[DestinationDirs]
+UMDriverCopy=13 ; copy to the driver store
+
+[UMDriverCopy]
+FakeGPSGnss.dll
+
+; =================== Device access control ==================================
+;
+; Least privilege for the device object, which also decides who may use the
+; private FakeGPS IOCTLs:
+;   SY = LocalSystem (Windows location platform / GNSS adapter)
+;   BA = built-in Administrators (CLI, run elevated)
+;   UD = UMDF driver host processes
+; Ordinary users and "Everyone" get nothing.
+;
+; VERIFY ON THE TEST VM: the Windows GNSS adapter must still be able to open
+; the device with this descriptor.  If Windows reports no location although
+; "FakeGPS.exe status" works, check which account opens the interface (see
+; README) before widening this - never grant Everyone / Users write access.
+;
+[FakeGPS_DeviceSecurity]
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;UD)"
+
+; =================== Strings ==================================
+
+[Strings]
+ManufacturerName="FakeGPS Local Test"
+DiskName="FakeGPSGnss Installation Disk"
+DeviceName="FakeGPS Virtual GNSS Device"

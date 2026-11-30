@@ -1,0 +1,54 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FakeGPSGnss", "driver\FakeGPSGnss\FakeGPSGnss.vcxproj", "{99659487-DBBD-4ABA-810F-6383AC70725E}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FakeGPS.Client", "client\FakeGPS.Client\FakeGPS.Client.vcxproj", "{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FakeGPS.Cli", "client\FakeGPS.Cli\FakeGPS.Cli.vcxproj", "{55AC407F-6A77-42C9-AA23-AFDB509F60FB}"
+	ProjectSection(ProjectDependencies) = postProject
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE} = {BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Debug|ARM64 = Debug|ARM64
+		Release|x64 = Release|x64
+		Release|ARM64 = Release|ARM64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{99659487-DBBD-4ABA-810F-6383AC70725E}.Debug|x64.ActiveCfg = Debug|x64
+		{99659487-DBBD-4ABA-810F-6383AC70725E}.Debug|x64.Build.0 = Debug|x64
+		{99659487-DBBD-4ABA-810F-6383AC70725E}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{99659487-DBBD-4ABA-810F-6383AC70725E}.Debug|ARM64.Build.0 = Debug|ARM64
+		{99659487-DBBD-4ABA-810F-6383AC70725E}.Release|x64.ActiveCfg = Release|x64
+		{99659487-DBBD-4ABA-810F-6383AC70725E}.Release|x64.Build.0 = Release|x64
+		{99659487-DBBD-4ABA-810F-6383AC70725E}.Release|ARM64.ActiveCfg = Release|ARM64
+		{99659487-DBBD-4ABA-810F-6383AC70725E}.Release|ARM64.Build.0 = Release|ARM64
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}.Debug|x64.ActiveCfg = Debug|x64
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}.Debug|x64.Build.0 = Debug|x64
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}.Debug|ARM64.Build.0 = Debug|ARM64
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}.Release|x64.ActiveCfg = Release|x64
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}.Release|x64.Build.0 = Release|x64
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}.Release|ARM64.ActiveCfg = Release|ARM64
+		{BE01E07C-32F1-4A0B-B270-E0FC8B229ADE}.Release|ARM64.Build.0 = Release|ARM64
+		{55AC407F-6A77-42C9-AA23-AFDB509F60FB}.Debug|x64.ActiveCfg = Debug|x64
+		{55AC407F-6A77-42C9-AA23-AFDB509F60FB}.Debug|x64.Build.0 = Debug|x64
+		{55AC407F-6A77-42C9-AA23-AFDB509F60FB}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{55AC407F-6A77-42C9-AA23-AFDB509F60FB}.Debug|ARM64.Build.0 = Debug|ARM64
+		{55AC407F-6A77-42C9-AA23-AFDB509F60FB}.Release|x64.ActiveCfg = Release|x64
+		{55AC407F-6A77-42C9-AA23-AFDB509F60FB}.Release|x64.Build.0 = Release|x64
+		{55AC407F-6A77-42C9-AA23-AFDB509F60FB}.Release|ARM64.ActiveCfg = Release|ARM64
+		{55AC407F-6A77-42C9-AA23-AFDB509F60FB}.Release|ARM64.Build.0 = Release|ARM64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {25232685-AA3B-4962-8AB1-E3EAD4953CAE}
+	EndGlobalSection
+EndGlobal
