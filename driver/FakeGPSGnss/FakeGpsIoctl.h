@@ -21,6 +21,7 @@ Abstract:
 
 #include <windows.h>
 #include <winioctl.h>
+#include <wtypesbase.h>
 
 // -------------------------------------------------------------------------
 // IOCTL codes.  Device types >= 0x8000 are reserved for customers.

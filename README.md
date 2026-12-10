@@ -30,6 +30,22 @@ docs/implementation-notes.md      与手册/微软示例的差异、修复清单
 THIRD-PARTY-LICENSE-MS-PL.txt     微软示例的许可证（MS-PL）
 ```
 
+## 安装依赖
+
+- [下载 Visual Studio 2026](https://visualstudio.microsoft.com/downloads/)
+
+- [下载最新的Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk/)
+
+- [下载最新的 WDK](https://go.microsoft.com/fwlink/p/?LinkId=2388152)
+
+或者：
+
+- [下载包含 Visual Studio Build Tools 的 EWDK](https://learn.microsoft.com/zh-cn/legal/windows/hardware/enterprise-wdk-license-2026)
+
+参考：
+
+[下载Windows 驱动程序工具包 (WDK) - Windows drivers | Microsoft Learn](https://learn.microsoft.com/zh-cn/windows-hardware/drivers/download-the-wdk)
+
 ## 构建与部署（开发机 -> 测试 VM）
 
 环境：Visual Studio 2022 + 匹配的 WDK（含 VS 扩展）+ Windows SDK。给测试 VM 建快照。
@@ -74,28 +90,28 @@ FakeGPS set <lat> <lon> [--alt m] [--accuracy m] [--vaccuracy m] [--speed m/s] [
 FakeGPS reset                  清除虚拟位置：之后不再报告 Fix，直到下一次 set
 ```
 
-| 退出码 | 含义 |
-|---:|---|
-| 0 | 成功 |
-| 2 | 命令行参数错误（含坐标越界、NaN/Inf） |
-| 3 | 找不到 FakeGPS 设备 |
-| 4 | 设备打开失败 / 权限不足（需管理员提升） |
-| 5 | IOCTL 通信失败 |
-| 6 | 驱动拒绝数据 |
-| 7 | Windows Location Service 未开启（由 `status` 返回；`set` 只提示） |
-| 8 | 设备存在但未启动 |
-| 9 | `get`：尚未设置位置（手册未定义，新增） |
+| 退出码 | 含义                                                    |
+| ---:| ----------------------------------------------------- |
+| 0   | 成功                                                    |
+| 2   | 命令行参数错误（含坐标越界、NaN/Inf）                                |
+| 3   | 找不到 FakeGPS 设备                                        |
+| 4   | 设备打开失败 / 权限不足（需管理员提升）                                 |
+| 5   | IOCTL 通信失败                                            |
+| 6   | 驱动拒绝数据                                                |
+| 7   | Windows Location Service 未开启（由 `status` 返回；`set` 只提示） |
+| 8   | 设备存在但未启动                                              |
+| 9   | `get`：尚未设置位置（手册未定义，新增）                                |
 
 `set` 成功只表示驱动接受并保存了位置，不表示所有应用已刷新：Windows 位置栈、应用权限和应用自身的缓存/请求节奏仍起作用。
 
 ## 私有 IOCTL（`FakeGpsIoctl.h`，协议版本 1）
 
-| IOCTL | 访问 | 输入 | 输出 |
-|---|---|---|---|
-| `SET_POSITION` | Write | `FAKEGPS_POSITION_V1`（80 字节） | 可选 `FAKEGPS_STATUS_V1`（含 Sequence） |
-| `GET_POSITION` | Read | - | `FAKEGPS_POSITION_V1`；未设置则 `STATUS_NOT_FOUND` |
-| `GET_STATUS` | Read | - | `FAKEGPS_STATUS_V1`（32 字节） |
-| `RESET_POSITION` | Write | - | 可选 `FAKEGPS_STATUS_V1` |
+| IOCTL            | 访问    | 输入                           | 输出                                            |
+| ---------------- | ----- | ---------------------------- | --------------------------------------------- |
+| `SET_POSITION`   | Write | `FAKEGPS_POSITION_V1`（80 字节） | 可选 `FAKEGPS_STATUS_V1`（含 Sequence）            |
+| `GET_POSITION`   | Read  | -                            | `FAKEGPS_POSITION_V1`；未设置则 `STATUS_NOT_FOUND` |
+| `GET_STATUS`     | Read  | -                            | `FAKEGPS_STATUS_V1`（32 字节）                    |
+| `RESET_POSITION` | Write | -                            | 可选 `FAKEGPS_STATUS_V1`                        |
 
 可选字段（高度、精度、速度、航向、时间戳）只有设置了对应 `FAKEGPS_POS_HAS_*` 标志才有效；驱动不会因为数值恰好为 0 而推断"有值"。驱动对每个请求重新校验，CLI 的预检查只是为了更友好的报错。
 
