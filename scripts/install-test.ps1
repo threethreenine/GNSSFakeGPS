@@ -110,6 +110,6 @@ $devices = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue |
 if ($devices.Count -eq 0) {
     Write-Warning 'No present device with the FakeGPS hardware id. Check Device Manager and the DriverFrameworks-UserMode event log.'
 } else {
-    $devices | Format-Table FriendlyName, Status, Class, InstanceId -AutoSize | Out-Host
+    $devices | Format-Table FriendlyName, Status, Class, InstanceId -AutoSize | Out-String -Width 200 | Write-Host
 }
 Write-Host 'Next: FakeGPS.exe status   (elevated)   then   FakeGPS.exe set 1.3521 103.8198'

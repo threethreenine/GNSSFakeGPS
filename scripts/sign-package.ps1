@@ -11,6 +11,12 @@
 
     Only the OS you actually test on goes into /os (default: Windows 11 25H2).
     Check the identifiers your Inf2Cat knows with:  Inf2Cat /?
+
+    Timestamping: RFC 3161 timestamp servers are tried in the order given by -TimestampUrl
+    (plain http:// is the normal form; some signtool builds reject https:// URLs).  If none
+    works the catalog is signed WITHOUT a timestamp, which is fine for a local test package
+    (a timestamp only matters once the test certificate itself has expired).
+    Use -NoTimestamp to skip timestamping entirely.
 #>
 [CmdletBinding()]
 param(
@@ -18,12 +24,51 @@ param(
     [string]$OS,
     [string]$Subject = 'CN=FakeGPS Local Test Signing',
     [string]$Thumbprint,
-    [string]$TimestampUrl = 'https://timestamp.digicert.com',
+    [string[]]$TimestampUrl = @(
+        'http://timestamp.digicert.com',
+        'http://timestamp.sectigo.com',
+        'http://timestamp.globalsign.com/tsa/r6advanced1'
+    ),
     [switch]$NoTimestamp
 )
 
 . "$PSScriptRoot\common.ps1"
 
+# Signs $CatalogPath.  Returns $true if it was timestamped, $false if it was signed without
+# a timestamp; throws only if signing itself fails.
+function Invoke-SignCatalog {
+    param(
+        [Parameter(Mandatory)][string]$SignTool,
+        [Parameter(Mandatory)][string]$CertThumbprint,
+        [Parameter(Mandatory)][string]$CatalogPath,
+        [string[]]$TimestampUrls = @(),
+        [switch]$SkipTimestamp
+    )
+
+    $baseArgs = @('sign', '/v', '/fd', 'SHA256', '/sm', '/s', 'My', '/sha1', $CertThumbprint)
+
+    if (-not $SkipTimestamp) {
+        foreach ($url in $TimestampUrls) {
+            Write-Host "Signing and timestamping via $url" -ForegroundColor Cyan
+            $signArgs = $baseArgs + @('/tr', $url, '/td', 'SHA256', $CatalogPath)
+            Write-Host ">> $SignTool $($signArgs -join ' ')" -ForegroundColor DarkGray
+            & $SignTool @signArgs | Out-Host
+            $code = $LASTEXITCODE
+            if ($code -eq 0) { return $true }
+            Write-Warning "Timestamp server $url did not work (signtool exit code $code)."
+        }
+        Write-Warning 'No timestamp server could be used: signing WITHOUT a timestamp (acceptable for a local test package).'
+    }
+
+    $signArgs = $baseArgs + @($CatalogPath)
+    Write-Host ">> $SignTool $($signArgs -join ' ')" -ForegroundColor DarkGray
+    & $SignTool @signArgs | Out-Host
+    $code = $LASTEXITCODE
+    if ($code -ne 0) { throw "signtool failed to sign the catalog (exit code $code)." }
+    return $false
+}
+
+# --- main ---------------------------------------------------------------------
 if (-not $OS) { $OS = if ($Platform -eq 'ARM64') { '10_25H2_ARM64' } else { '10_25H2_X64' } }
 
 $package = Get-PackageDirectory -Platform $Platform
@@ -56,18 +101,12 @@ if (-not (Test-Path $cat)) { throw 'Inf2Cat did not produce FakeGPSGnss.cat.' }
 
 # --- signature ---------------------------------------------------------------
 $signtool = Resolve-KitTool -Name 'signtool.exe'
-$signArgs = @('sign', '/v', '/fd', 'SHA256', '/sm', '/s', 'My', '/sha1', $cert.Thumbprint)
-if (-not $NoTimestamp) { $signArgs += @('/tr', $TimestampUrl, '/td', 'SHA256') }
-$signArgs += $cat
+$timestamped = Invoke-SignCatalog -SignTool $signtool -CertThumbprint $cert.Thumbprint `
+    -CatalogPath $cat -TimestampUrls $TimestampUrl -SkipTimestamp:$NoTimestamp
 
-try {
-    Invoke-Native -File $signtool -Arguments $signArgs | Out-Null
-} catch {
-    if (-not $NoTimestamp) {
-        Write-Warning 'Signing failed. If the machine cannot reach the timestamp server, retry with -NoTimestamp.'
-    }
-    throw
+if ($timestamped) {
+    Write-Host "Signed and timestamped: $cat" -ForegroundColor Green
+} else {
+    Write-Host "Signed (no timestamp): $cat" -ForegroundColor Green
 }
-
-Write-Host "Signed: $cat" -ForegroundColor Green
 Write-Host 'Next: .\verify-package.ps1  (the verifying machine must trust the certificate)'

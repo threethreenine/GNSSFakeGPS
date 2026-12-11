@@ -54,7 +54,7 @@ THIRD-PARTY-LICENSE-MS-PL.txt     微软示例的许可证（MS-PL）
 # 开发/签名机，管理员 PowerShell
 .\scripts\build.ps1 -Configuration Release -Platform x64
 .\scripts\create-test-cert.ps1               # 私钥留在 LocalMachine\My，只导出 .cer
-.\scripts\make-package.ps1                   # 取已 StampInf 的 INF + DLL -> driver\package\x64
+.\scripts\make-package.ps1                   # 取最新一次构建里已 StampInf 的 INF + DLL -> driver\package\x64
 .\scripts\sign-package.ps1                   # Inf2Cat 生成 CAT，再用测试证书签 CAT
 .\scripts\verify-package.ps1                 # 需本机已信任该证书，见下
 ```
@@ -115,6 +115,15 @@ FakeGPS reset                  清除虚拟位置：之后不再报告 Fix，直
 
 可选字段（高度、精度、速度、航向、时间戳）只有设置了对应 `FAKEGPS_POS_HAS_*` 标志才有效；驱动不会因为数值恰好为 0 而推断"有值"。驱动对每个请求重新校验，CLI 的预检查只是为了更友好的报错。
 
+## 常见问题
+
+| 现象 | 原因与处理 |
+|---|---|
+| 找不到 `WindowsUserModeDriver10.0` 生成工具 | 没装 WDK 的 Visual Studio 扩展。装好 WDK（SDK 与 WDK 的 build 号必须一致）和扩展；**不要**点"重定解决方案目标"，那会把工具集换成 v143。已经点过的话，用压缩包里的 `.sln` / `.vcxproj` 覆盖回去。 |
+| 无法打开 `wdf.h` | 同上：WDK 的 include 路径由 WDK 工具集提供。 |
+| 编辑器里提示无法打开 `Device.tmh`（错误代码 E1696） | 正常。`.tmh` 由 WPP 在构建时生成，首次构建前不存在。直接生成，看"输出"窗口。只有构建里出现 `C1083` 才是真错误。 |
+| `make-package.ps1` 报 `No stamped FakeGPSGnss.inf found` | 构建没有留下已盖章的 INF。看脚本打印的候选列表：`HasPlaceholders` 为 True 说明那份 INF 里还有未替换的占位符；列表为空说明驱动项目没有构建成功（或配置/平台不对）。不带 `-Configuration` 时脚本会自动选最新构建。 |
+
 ## 验证状态（请先读这一节）
 
 **已在本仓库的开发环境中做过：**
@@ -127,7 +136,7 @@ FakeGPS reset                  清除虚拟位置：之后不再报告 Fix，直
 
 * 用 MSVC + WDK 编译。`Queue.cpp` / `Device.cpp` / `Driver.cpp` 直接依赖 WDF 头文件，这里无法编译；它们是在微软示例的原文上改动的。工程里 `TreatWarningAsError` 暂设为 `false`，首次干净编译后请改回 `true`。
 * 驱动安装、与 Windows GNSS 适配器的真实交互、HLK/WDF 测试。
-* PowerShell 脚本未实际运行（只做了括号/引号配平和 ASCII 检查）。
+* `sign-package.ps1`、`install-test.ps1`、`uninstall-test.ps1`、`create-test-cert.ps1` 依赖 Windows 证书库、signtool、Inf2Cat、devcon，未实际运行。所有 PowerShell 脚本已用 PowerShell 7 的解析器做过语法检查；`make-package.ps1` 和 `verify-package.ps1` 的 INF/包检查部分在模拟的构建目录上执行过。
 
 建议第一轮在测试 VM 上按 `tests/manual/checklist.md` 逐项验证，尤其是下面三项。
 

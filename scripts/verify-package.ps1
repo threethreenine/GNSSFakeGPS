@@ -34,7 +34,7 @@ foreach ($e in $extra) { Fail "unexpected file in the package folder (keys/pfx/p
 
 if (Test-Path $inf) {
     $text = Get-Content -Path $inf -Raw
-    if ($text -match '\$ARCH\$|\$UMDFVERSION\$') { Fail 'INF still contains $ARCH$/$UMDFVERSION$ (not stamped)' } else { Pass 'INF is stamped' }
+    if (Test-InfHasUnstampedTokens -Path $inf) { Fail 'INF still contains stampinf placeholders (not stamped)' } else { Pass 'INF is stamped' }
     if ($text -match '(?im)^\s*CatalogFile\s*=\s*FakeGPSGnss\.cat\s*$') { Pass 'INF CatalogFile = FakeGPSGnss.cat' } else { Fail 'INF CatalogFile does not name FakeGPSGnss.cat' }
     if ($text -match [regex]::Escape($script:HardwareId)) { Pass "INF hardware id $script:HardwareId" } else { Fail "INF does not contain $script:HardwareId" }
 }

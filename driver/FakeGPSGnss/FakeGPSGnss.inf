@@ -5,8 +5,9 @@
 ; Local test installation only: the package is signed with a private test
 ; certificate (see scripts\).  This file is ASCII on purpose.
 ;
-; The $ARCH$ and $UMDFVERSION$ tokens are replaced by stampinf during the
-; build; install the stamped copy from the package folder, never this file.
+; The architecture and UMDF version placeholders below are filled in by
+; stampinf during the build; install the stamped copy from the package
+; folder, never this source file.
 ;
 
 [Version]

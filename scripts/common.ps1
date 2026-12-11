@@ -22,8 +22,11 @@ function Get-WindowsKitRoot {
         $item = Get-ItemProperty -Path $key -Name KitsRoot10 -ErrorAction SilentlyContinue
         if ($item -and $item.KitsRoot10 -and (Test-Path $item.KitsRoot10)) { return $item.KitsRoot10 }
     }
-    $default = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\'
-    if (Test-Path $default) { return $default }
+    $pf86 = ${env:ProgramFiles(x86)}
+    if ($pf86) {
+        $default = Join-Path $pf86 'Windows Kits\10\'
+        if (Test-Path $default) { return $default }
+    }
     return $null
 }
 
@@ -79,4 +82,16 @@ function Invoke-Native {
         throw "$([IO.Path]::GetFileName($File)) failed with exit code $code."
     }
     return $code
+}
+
+# True if the INF still contains a stampinf placeholder ($ARCH$, $UMDFVERSION$, $KMDFVERSION$)
+# in a non-comment part of a line.  Comments (everything after ';') are ignored on purpose:
+# a stamped INF may legitimately mention the placeholder names in a comment.
+function Test-InfHasUnstampedTokens {
+    param([Parameter(Mandatory)][string]$Path)
+    foreach ($line in (Get-Content -Path $Path)) {
+        $code = ($line -split ';', 2)[0]
+        if ($code -match '\$(ARCH|UMDFVERSION|KMDFVERSION)\$') { return $true }
+    }
+    return $false
 }
