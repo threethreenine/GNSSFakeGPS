@@ -10,6 +10,15 @@
 > 仅用于开发/实验室测试。本地自签名不是微软签名，不得用来向普通用户发布驱动。
 > 本工具只向 Windows 位置平台提供一个用户自己设定的位置；不包含、也不支持绕过第三方应用的风控或检测。
 
+## 系统支持
+
+| 系统 | 状态 |
+| --- | --- |
+| Windows 10 x64 | 已实机验证安装与定位读回。**需先修改 INF**，见[本地部署第 2 步](./docs/local_signing.md) |
+| Windows 11 x64 | 源 INF 按此版本编写，尚无实机验证记录 |
+
+仓库中的 `FakeGPSGnss.inf` 限定 build ≥ 22000，并引用仅 Windows 11 提供的 `WUDFRD.inf`。在 Windows 10 上不修改会找不到兼容驱动，或安装时报 `0xe0000219`。
+
 ## 目录
 
 ```
@@ -26,6 +35,7 @@ client/FakeGPS.Client/            原生客户端库
 client/FakeGPS.Cli/               FakeGPS.exe
 scripts/                          PowerShell 脚本
 tests/                            宿主机测试（见下）与手动验收清单
+docs/local_signing.md             本地机器部署步骤（含 Win10 修改与排障）
 docs/implementation-notes.md      与手册/微软示例的差异、修复清单、待验证项
 THIRD-PARTY-LICENSE-MS-PL.txt     微软示例的许可证（MS-PL）
 ```
@@ -61,6 +71,11 @@ THIRD-PARTY-LICENSE-MS-PL.txt     微软示例的许可证（MS-PL）
 
 顺序不可颠倒：DLL -> INF -> CAT -> 签名。签名后再改 INF/DLL，必须重新 `make-package` 和 `sign-package`。
 
+在 Windows 10 上使用脚本时还需注意：
+
+- 构建前按[本地部署第 2 步](./docs/local_signing.md)修改源 INF `driver\FakeGPSGnss\FakeGPSGnss.inf`。
+- `sign-package.ps1` 默认面向 Windows 11 25H2，需加 `-OS 10_VB_X64`。
+
 把 `driver\package\x64\`、`FakeGPS-LocalTest.cer`、`FakeGPS.exe`（在 `client\FakeGPS.Cli\bin\...`）拷到测试 VM，然后：
 
 ```powershell
@@ -83,9 +98,20 @@ bcdedit /set testsigning off
 
 ## 本地机器部署（开发版本）
 
-本地部署不用开启测试机模式
+在本机自签名安装，**不用开启测试机模式**。完整命令见 [本地部署](./docs/local_signing.md)。
 
-[本地部署](./docs/local_signing.md) 
+流程概要（管理员 Windows PowerShell 5.1）：
+
+1. 构建 Release x64 并打包到 `driver\package\x64`。
+2. Windows 10：修改 INF（放宽版本限制，直接声明 `WUDFRd` 服务）。
+3. 生成自签名代码签名证书，导入 `LocalMachine\Root` 和 `TrustedPublisher`。
+4. 用 `Inf2Cat` 生成 CAT，再用 `signtool` 签名并验证。
+5. 用 `devcon install` 创建 `Root\FakeGPSGnss` 设备。重复执行会产生多个设备。
+6. 打开定位权限（含“允许桌面应用访问你的位置”），设置位置并读回验证。
+
+> 导入根证书意味着本机信任该私钥签出的代码。请妥善保管私钥；短期内不再改驱动时建议删除。
+
+这套手动流程与 `scripts\install-test.ps1` 不同：该脚本要求已开启 Test Signing，否则直接退出。
 
 ## CLI
 
@@ -107,6 +133,19 @@ FakeGPS reset                  清除虚拟位置：之后不再报告 Fix，直
 | 7   | Windows Location Service 未开启（由 `status` 返回；`set` 只提示） |
 | 8   | 设备存在但未启动                                              |
 | 9   | `get`：尚未设置位置（手册未定义，新增）                                |
+
+示例（管理员 PowerShell）：
+
+```powershell
+.\FakeGPS.exe set 33.7455 -117.8677 --accuracy 8   # Santa Ana, CA
+.\FakeGPS.exe status
+.\FakeGPS.exe reset
+```
+
+- 参数顺序为纬度、经度；南纬和西经用负数。
+- 坐标使用 WGS-84。GCJ-02、BD-09 坐标需先转换。
+- 位置只保存在驱动内存中，**重启后需重新 `set`**。
+- 只影响 Windows 定位接口，不改变 IP 归属地和时区。
 
 `set` 成功只表示驱动接受并保存了位置，不表示所有应用已刷新：Windows 位置栈、应用权限和应用自身的缓存/请求节奏仍起作用。
 
@@ -130,6 +169,17 @@ FakeGPS reset                  清除虚拟位置：之后不再报告 Fix，直
 | 编辑器里提示无法打开 `Device.tmh`（错误代码 E1696）                     | 正常。`.tmh` 由 WPP 在构建时生成，首次构建前不存在。直接生成，看"输出"窗口。只有构建里出现 `C1083` 才是真错误。                                                                  |
 | `make-package.ps1` 报 `No stamped FakeGPSGnss.inf found` | 构建没有留下已盖章的 INF。看脚本打印的候选列表：`HasPlaceholders` 为 True 说明那份 INF 里还有未替换的占位符；列表为空说明驱动项目没有构建成功（或配置/平台不对）。不带 `-Configuration` 时脚本会自动选最新构建。   |
 
+### 安装与运行
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| 安装报 `0xe0000219`，或日志提示找不到 `WUDFRD.inf` | Windows 10 上使用了未修改的 INF。见本地部署第 2 步 |
+| 找不到兼容的驱动（`0xe0000228`） | INF 仍限定 `...22000`。见本地部署第 2 步 |
+| `devcon.exe failed` | 设备节点已建但驱动安装失败。先 `devcon remove Root\FakeGPSGnss`，再查 `C:\Windows\INF\setupapi.dev.log` |
+| `Location service enabled: no` | 打开定位权限，执行 `Restart-Service lfsvc -Force` |
+| 读回脚本显示 `Permission: Denied` | 检查三项定位开关，换普通 PowerShell 窗口再运行 |
+| 重启后位置失效 | 正常现象，重新 `set` |
+
 ## 验证状态（请先读这一节）
 
 **已在本仓库的开发环境中做过：**
@@ -138,19 +188,26 @@ FakeGPS reset                  清除虚拟位置：之后不再报告 Fix，直
 * 用 mingw-w64 对**真实 Windows 头文件**交叉编译：客户端库、CLI、以及驱动里依赖 Win32 API 的 4 个源文件，`-Wall -Wextra` 无警告。这一步抓到并修复了一个真实的命名空间错误。
 * 结构体字段、`GNSS_FIXDATA_ACCURACY` 类型、`GUID_DEVINTERFACE_GNSS` 的值已对照微软文档 / windows-sys 源码核实。
 
-**没有做过（需要你在 Windows 上完成）：**
+**已在 Windows 10 x64 实机上验证：**
 
-* 用 MSVC + WDK 编译。`Queue.cpp` / `Device.cpp` / `Driver.cpp` 直接依赖 WDF 头文件，这里无法编译；它们是在微软示例的原文上改动的。工程里 `TreatWarningAsError` 暂设为 `false`，首次干净编译后请改回 `true`。
-* 驱动安装、与 Windows GNSS 适配器的真实交互、HLK/WDF 测试。
-* `sign-package.ps1`、`install-test.ps1`、`uninstall-test.ps1`、`create-test-cert.ps1` 依赖 Windows 证书库、signtool、Inf2Cat、devcon，未实际运行。所有 PowerShell 脚本已用 PowerShell 7 的解析器做过语法检查；`make-package.ps1` 和 `verify-package.ps1` 的 INF/包检查部分在模拟的构建目录上执行过。
+* 构建出的 Release x64 驱动经手动流程签名、安装。
+* `FakeGPS.exe status` / `set` 正常，Windows 定位服务通知到驱动（`Location service enabled: yes`）。
+* `read-windows-location.ps1` 读回的经纬度和水平精度与设置值一致（1.3521, 103.8198，8 m）。
 
-建议第一轮在测试 VM 上按 `tests/manual/checklist.md` 逐项验证，尤其是下面三项。
+**尚未验证：**
 
-## 首次上机重点核对
+* Windows 11 实机安装（包括改为直接声明 `WUDFRd` 服务后的 INF）。
+* HLK / WDF 测试。
+* `create-test-cert.ps1`、`sign-package.ps1`、`install-test.ps1`、`uninstall-test.ps1` 的完整实机流程（上述验证走的是手动流程）。
+* 工程里 `TreatWarningAsError` 暂设为 `false`，确认干净编译后请改回 `true`。
 
-1. **设备 ACL**：INF 把设备限制为 `SY` / `BA` / `UD`。需确认 Windows 的 GNSS 适配器仍能打开设备。如果 `FakeGPS.exe status` 正常但 Windows 拿不到位置，先查是谁在打开接口，再决定怎么加权限；不要给 Everyone/Users 写权限。
-2. **Location Service 标志**：按 DDI，驱动在收到适配器的 `GNSS_SetLocationServiceEnabled` 之前必须视为"关闭"，所以 `status` 在适配器还没通知前可能显示 no，此时 StartFix 也会被拒绝。请观察适配器何时发送该命令。
-3. **"不可用"字段**：未提供的高度/速度/航向按 DDI 报 NaN（样例报 0.0）。如适配器对 NaN 表现异常，把 `Defaults.h` 里的 `FAKEGPS_REPORT_UNAVAILABLE_AS_NAN` 改成 0 即与样例一致。
+## 实机核对要点
+
+建议在新环境上按 `tests/manual/checklist.md` 逐项验证，尤其是下面三项。
+
+1. **设备 ACL**：INF 把设备限制为 `SY` / `BA` / `UD`。Windows 10 实测可以读回位置，无需放宽。其他系统上如果 `FakeGPS.exe status` 正常但 Windows 拿不到位置，先查是谁在打开接口；不要给 Everyone/Users 写权限。
+2. **Location Service 标志**：按 DDI，驱动在收到适配器的 `GNSS_SetLocationServiceEnabled` 之前必须视为“关闭”，此时 StartFix 会被拒绝。实测打开定位权限并重启 `lfsvc` 后变为 yes。
+3. **“不可用”字段**：未提供的高度/速度/航向按 DDI 报 NaN（样例报 0.0）。如适配器对 NaN 表现异常，把 `Defaults.h` 里的 `FAKEGPS_REPORT_UNAVAILABLE_AS_NAN` 改成 0 即与样例一致。
 
 ## 许可证
 

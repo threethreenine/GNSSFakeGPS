@@ -268,28 +268,28 @@ Get-ChildItem Cert:\LocalMachine\My |
 
 ## win10安装遇到的问题记录
 
-| 阶段    | 现象                                                          | 原因与处理                                                   |
-| ----- | ----------------------------------------------------------- | ------------------------------------------------------- |
+| 阶段 | 现象 | 原因与处理 |
+| --- | --- | --- |
 | 第 7 步 | `Device node created` 后 `devcon.exe failed`，日志 `0xe0000219` | INF 引用了 Win10 没有的 `WUDFRD.inf`；按第 2 步改为直接声明 `WUDFRd` 服务 |
-| 第 7 步 | 半成品设备按名称查不到，重跑可能建出重复节点                                      | 改为按硬件 ID 查找                                             |
-| 安装日志  | `0x800b0109`，随后识别出签名者并导入成功                                  | 正常现象，不用处理                                               |
-| 第 9 步 | `Location service enabled: no`                              | 打开定位权限并重启 `lfsvc` 后变为 `yes`                             |
-| 第 9 步 | 读回脚本 `Permission: Denied`                                   | 打开权限后换普通窗口运行，第二次变为 `Granted`，读回成功                       |
+| 第 7 步 | 半成品设备按名称查不到，重跑可能建出重复节点 | 改为按硬件 ID 查找 |
+| 安装日志 | `0x800b0109`，随后识别出签名者并导入成功 | 正常现象，不用处理 |
+| 第 9 步 | `Location service enabled: no` | 打开定位权限并重启 `lfsvc` 后变为 `yes` |
+| 第 9 步 | 读回脚本 `Permission: Denied` | 打开权限后换普通窗口运行，第二次变为 `Granted`，读回成功 |
 
 ## 常见问题
 
-| 现象                                       | 原因                             | 处理                                                                     |
-| ---------------------------------------- | ------------------------------ | ---------------------------------------------------------------------- |
-| `signtool verify` 报证书链不受信任（`0x800B0109`） | 根存储没有导入，或指纹不对                  | 重做第 3 步                                                                |
-| 提示 INF 没有数字签名信息                          | CAT 未生成，或 `CatalogFile` 名称不一致  | 检查第 1 步，重跑第 4～6 步                                                      |
-| 安装时提示无法验证发布者                             | `TrustedPublisher` 没有导入        | 补做第 3 步                                                                |
-| 找不到兼容的驱动（`0xe0000228`）                   | INF 仍含 `...22000`              | 执行第 2 步，重跑第 4～7 步                                                      |
-| `0xe0000219`，或日志提示找不到 `WUDFRD.inf`       | INF 仍引用 Win11 才有的 `WUDFRD.inf` | 执行第 2 步，删除旧驱动包，重跑第 4～7 步                                               |
-| 哈希不匹配（`0x80096010`）                      | 签名后改过 INF 或 DLL                | 重跑第 4～6 步                                                              |
-| `devcon.exe failed`                      | 节点已建但驱动安装失败                    | 先运行 `& $Devcon remove $HardwareId`，再查 `setupapi.dev.log` 中的错误码         |
-| `Location service enabled: no`           | 定位权限或定位服务未开启                   | 做 9.1，再执行 `Restart-Service lfsvc -Force`                               |
-| 读回脚本 `Permission: Denied`                | 运行脚本的会话未获得定位权限                 | 按 9.3、9.4 排查                                                           |
-| 其他安装或启动错误                                | 需看日志                           | 查 `C:\Windows\INF\setupapi.dev.log` 和事件查看器中的 DriverFrameworks-UserMode |
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| `signtool verify` 报证书链不受信任（`0x800B0109`） | 根存储没有导入，或指纹不对 | 重做第 3 步 |
+| 提示 INF 没有数字签名信息 | CAT 未生成，或 `CatalogFile` 名称不一致 | 检查第 1 步，重跑第 4～6 步 |
+| 安装时提示无法验证发布者 | `TrustedPublisher` 没有导入 | 补做第 3 步 |
+| 找不到兼容的驱动（`0xe0000228`） | INF 仍含 `...22000` | 执行第 2 步，重跑第 4～7 步 |
+| `0xe0000219`，或日志提示找不到 `WUDFRD.inf` | INF 仍引用 Win11 才有的 `WUDFRD.inf` | 执行第 2 步，删除旧驱动包，重跑第 4～7 步 |
+| 哈希不匹配（`0x80096010`） | 签名后改过 INF 或 DLL | 重跑第 4～6 步 |
+| `devcon.exe failed` | 节点已建但驱动安装失败 | 先运行 `& $Devcon remove $HardwareId`，再查 `setupapi.dev.log` 中的错误码 |
+| `Location service enabled: no` | 定位权限或定位服务未开启 | 做 9.1，再执行 `Restart-Service lfsvc -Force` |
+| 读回脚本 `Permission: Denied` | 运行脚本的会话未获得定位权限 | 按 9.3、9.4 排查 |
+| 其他安装或启动错误 | 需看日志 | 查 `C:\Windows\INF\setupapi.dev.log` 和事件查看器中的 DriverFrameworks-UserMode |
 
 `setupapi.dev.log` 里单独出现 `0x800b0109`、随后有 `Signer Name = GNSSFakeGPS Dev` 且驱动包导入成功，属于正常现象，不用处理。
 
