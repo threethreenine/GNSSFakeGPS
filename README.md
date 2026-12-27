@@ -81,6 +81,12 @@ Test Signing 需要测试机已开启（`bcdedit /set testsigning on` + 重启�
 bcdedit /set testsigning off
 ```
 
+## 本地机器部署（开发版本）
+
+本地部署不用开启测试机模式
+
+[本地部署](./docs/local_signing.md) 
+
 ## CLI
 
 ```
@@ -117,12 +123,12 @@ FakeGPS reset                  清除虚拟位置：之后不再报告 Fix，直
 
 ## 常见问题
 
-| 现象 | 原因与处理 |
-|---|---|
-| 找不到 `WindowsUserModeDriver10.0` 生成工具 | 没装 WDK 的 Visual Studio 扩展。装好 WDK（SDK 与 WDK 的 build 号必须一致）和扩展；**不要**点"重定解决方案目标"，那会把工具集换成 v143。已经点过的话，用压缩包里的 `.sln` / `.vcxproj` 覆盖回去。 |
-| 无法打开 `wdf.h` | 同上：WDK 的 include 路径由 WDK 工具集提供。 |
-| 编辑器里提示无法打开 `Device.tmh`（错误代码 E1696） | 正常。`.tmh` 由 WPP 在构建时生成，首次构建前不存在。直接生成，看"输出"窗口。只有构建里出现 `C1083` 才是真错误。 |
-| `make-package.ps1` 报 `No stamped FakeGPSGnss.inf found` | 构建没有留下已盖章的 INF。看脚本打印的候选列表：`HasPlaceholders` 为 True 说明那份 INF 里还有未替换的占位符；列表为空说明驱动项目没有构建成功（或配置/平台不对）。不带 `-Configuration` 时脚本会自动选最新构建。 |
+| 现象                                                      | 原因与处理                                                                                                                                |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 找不到 `WindowsUserModeDriver10.0` 生成工具                    | 没装 WDK 的 Visual Studio 扩展。装好 WDK（SDK 与 WDK 的 build 号必须一致）和扩展；**不要**点"重定解决方案目标"，那会把工具集换成 v143。已经点过的话，用压缩包里的 `.sln` / `.vcxproj` 覆盖回去。 |
+| 无法打开 `wdf.h`                                            | 同上：WDK 的 include 路径由 WDK 工具集提供。                                                                                                      |
+| 编辑器里提示无法打开 `Device.tmh`（错误代码 E1696）                     | 正常。`.tmh` 由 WPP 在构建时生成，首次构建前不存在。直接生成，看"输出"窗口。只有构建里出现 `C1083` 才是真错误。                                                                  |
+| `make-package.ps1` 报 `No stamped FakeGPSGnss.inf found` | 构建没有留下已盖章的 INF。看脚本打印的候选列表：`HasPlaceholders` 为 True 说明那份 INF 里还有未替换的占位符；列表为空说明驱动项目没有构建成功（或配置/平台不对）。不带 `-Configuration` 时脚本会自动选最新构建。   |
 
 ## 验证状态（请先读这一节）
 
